@@ -127,6 +127,7 @@ function loadSong() {
   audio.src = song.src;
   title.textContent = "Loading..."; // <--- Added
   cover.src = song.cover;
+  updateActiveSong();
 }
 
 // Add a listener to set the title back once it can play
@@ -326,6 +327,26 @@ function renderPlaylist() {
 // Call it once after defining the playlist and loadSong()
 renderPlaylist();
 
+// Add this function to your script
+function updateActiveSong() {
+    const items = document.querySelectorAll("#playlistUL li");
+    items.forEach((item, index) => {
+        item.classList.remove("activeSong");
+        if (index === current) {
+            item.classList.add("activeSong");
+        }
+    });
+}
+
+// Add this logic to your script
+progress.onmousemove = function(e) {
+    if (audio.readyState > 0) {
+        const progressWidth = this.clientWidth;
+        const clickX = e.offsetX;
+        const hoverTime = (clickX / progressWidth) * audio.duration;
+        // Optionally display hoverTime in a tooltip near the mouse
+    }
+}
 
 </script>
 
