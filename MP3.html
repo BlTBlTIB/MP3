@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>MP</title>
+</head>
+
+<body>
+
+  <div id="playerContainer">
+  <img id="cover" src="cover1.jpg" alt="Album Cover" width="200">
+  <h2 id="title">Song Title</h2>
+<div id="controlsGroup">
+    <button id="prevBtn">⏮</button>
+    <button id="playPauseBtn">▶</button>
+    <button id="nextBtn">⏭</button>
+</div>
+<div id="settingsGroup">
+    <button id="shuffleBtn">⤫</button>
+    <button id="repeatBtn">⨂</button>
+    <button id="muteBtn">🕪</button>
+    <button id="rateBtn">1.0x</button>
+</div>
+
+Volume: <input type="range" id="volume" min="0" max="1" step="0.01" value="1">
+<br>
+<input type="range" id="progress" value="0" min="0" max="100">
+<div id="timeDisplay" style="font-size: 14px; margin: 5px 0;">0:00 / 0:00</div>
+<br>
+<div id="playlistContainer">
+    <h3>Playlist</h3>
+    <ul id="playlistUL">
+        </ul>
+<br>
+</div>
+
+
+<style>
+  #playerContainer {
+    text-align: center;
+    margin-top: 0px;
+    font-family: Arial, sans-serif;
+    background: #ffffff;
+    padding: 20px;
+    border-radius: 12px;
+    display: inline-block;
+  }
+  #cover {
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: none;
+    background: #007bff;
+    color: white;
+    cursor: pointer;
+    margin: 5px;
+  }
+  button:hover {
+    background: #0056b3;
+  }
+  input[type="range"] {
+    width: 300px;
+    margin: 10px 0;
+  }
+#playlistContainer {
+    margin-top: 20px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    display: inline-block;
+    width: 340px;
+    text-align: left;
+}
+#playlistUL {
+    list-style: none;
+    padding: 0;
+}
+#playlistUL li {
+    padding: 5px;
+    cursor: pointer;
+    border-bottom: 1px dotted #eee;
+}
+#playlistUL li:hover {
+    background-color: #f0f0f0;
+}
+.activeSong {
+    font-weight: bold;
+    color: #007bff;
+}
+
+</style>
+
+
+</body>
+</html>
+
+<script>
+const audio = document.createElement("audio");
+document.body.prepend(audio);
+
+const playPauseBtn = document.getElementById("playPauseBtn");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const progress = document.getElementById("progress");
+const volume = document.getElementById("volume");
+const cover = document.getElementById("cover");
+const title = document.getElementById("title");
+const timeDisplay = document.getElementById("timeDisplay");
+
+// Playlist with info
+const playlist = [
+  {src: "song1.mp3", title: "Song 1", cover: "cover1.jpg"},
+  {src: "song2.mp3", title: "Song 2", cover: "cover2.jpg"},
+  {src: "song3.mp3", title: "Song 3", cover: "cover3.jpg"}
+];
+let current = 0;
+
+// Modify your existing loadSong function
+function loadSong() {
+  const song = playlist[current];
+  audio.src = song.src;
+  title.textContent = "Loading..."; // <--- Added
+  cover.src = song.cover;
+}
+
+// Add a listener to set the title back once it can play
+audio.oncanplay = function() {
+  title.textContent = playlist[current].title;
+}
+
+// Initial load
+loadSong();
+
+// Play/Pause toggle
+playPauseBtn.onclick = function() {
+  if (audio.paused) {
+    audio.play();
+    playPauseBtn.textContent = "⏸";
+  } else {
+    audio.pause();
+    playPauseBtn.textContent = "▶";
+  }
+}
+
+// Prev/Next buttons
+prevBtn.onclick = function() {
+  current = (current - 1 + playlist.length) % playlist.length;
+  loadSong();
+  audio.play();
+  playPauseBtn.textContent = "⏸";
+}
+nextBtn.onclick = function() {
+  current = (current + 1) % playlist.length;
+  loadSong();
+  audio.play();
+  playPauseBtn.textContent = "⏸";
+}
+
+// Progress bar
+audio.ontimeupdate = function() {
+  progress.value = (audio.currentTime / audio.duration) * 100;
+}
+progress.oninput = function() {
+  audio.currentTime = (progress.value / 100) * audio.duration;
+}
+
+// Volume
+volume.oninput = function() {
+  audio.volume = volume.value;
+}
+
+let shuffle = false;
+let repeat = false;
+
+const shuffleBtn = document.getElementById("shuffleBtn");
+const repeatBtn = document.getElementById("repeatBtn");
+
+// Toggle shuffle
+shuffleBtn.onclick = function() {
+  shuffle = !shuffle;
+  shuffleBtn.textContent = shuffle ? "⇄" : "⤫";
+}
+
+// Toggle repeat
+repeatBtn.onclick = function() {
+  repeat = !repeat;
+  repeatBtn.textContent = repeat ? "↺" : "⨂";
+}
+
+// When song ends
+audio.onended = function() {
+  if (repeat) {
+    audio.currentTime = 0;
+    audio.play();
+  } else if (shuffle) {
+    current = Math.floor(Math.random() * playlist.length);
+    loadSong();
+    audio.play();
+  } else {
+    nextBtn.onclick();
+  }
+}
+
+// Keyboard shortcuts
+document.addEventListener("keydown", function(e) {
+  switch(e.key) {
+    case " ": // space = play/pause
+      e.preventDefault();
+      playPauseBtn.click();
+      break;
+    case "ArrowRight": // next song
+      nextBtn.click();
+      break;
+    case "ArrowLeft": // previous song
+      prevBtn.click();
+      break;
+    case "ArrowUp": // volume up
+      audio.volume = Math.min(audio.volume + 0.1, 1);
+      volume.value = audio.volume;
+      break;
+    case "ArrowDown": // volume down
+      audio.volume = Math.max(audio.volume - 0.1, 0);
+      volume.value = audio.volume;
+      break;
+  }
+});
+
+// Helper function to format time (seconds to m:ss)
+function formatTime(seconds) {
+  const min = Math.floor(seconds / 60);
+  const sec = Math.floor(seconds % 60);
+  return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+}
+
+// Progress bar and Time Display
+audio.ontimeupdate = function() {
+  if (audio.readyState > 0) { // Check if audio metadata is loaded
+    progress.value = (audio.currentTime / audio.duration) * 100;
+    timeDisplay.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
+  }
+}
+progress.oninput = function() {
+  if (audio.readyState > 0) {
+    audio.currentTime = (progress.value / 100) * audio.duration;
+  }
+}
+
+// Once metadata loads (duration, etc.)
+audio.onloadedmetadata = function() {
+  if (audio.readyState > 0) {
+    // Set initial progress bar max and update time display
+    progress.max = 100;
+    progress.value = 0;
+    timeDisplay.textContent = `0:00 / ${formatTime(audio.duration)}`;
+  }
+}
+
+// Initial load or volume adjustment on startup
+volume.value = audio.volume; // Ensures the slider matches the current audio volume (default 1)
+
+const muteBtn = document.getElementById("muteBtn");
+let lastVolume = 1; // To restore volume after unmuting
+
+muteBtn.onclick = function() {
+  if (audio.volume > 0) {
+    lastVolume = audio.volume; // Save current volume
+    audio.volume = 0;
+    volume.value = 0;
+    muteBtn.textContent = "✖";
+  } else {
+    audio.volume = lastVolume; // Restore saved volume
+    volume.value = lastVolume;
+    muteBtn.textContent = "🕪";
+  }
+}
+
+// Update mute button text if the user drags the volume slider to 0
+volume.oninput = function() {
+  audio.volume = volume.value;
+  muteBtn.textContent = (audio.volume == 0) ? "mute.png" : "🔉";
+  if (audio.volume > 0) {
+    lastVolume = audio.volume;
+  }
+}
+const rateBtn = document.getElementById("rateBtn");
+const speeds = [1.0, 1.25, 1.5, 2.0, 0.75, 0.5]; // Common speed options
+let currentSpeedIndex = 0;
+
+rateBtn.onclick = function() {
+  currentSpeedIndex = (currentSpeedIndex + 1) % speeds.length;
+  const newRate = speeds[currentSpeedIndex];
+  audio.playbackRate = newRate;
+  rateBtn.textContent = `${newRate.toFixed(2)}x`;
+}
+
+
+// Add this function to your script
+function renderPlaylist() {
+    const playlistUL = document.getElementById("playlistUL");
+    playlistUL.innerHTML = ''; // Clear existing list
+
+    playlist.forEach((song, index) => {
+        const li = document.createElement("li");
+        li.textContent = song.title;
+        li.dataset.index = index; // Store the song index
+        
+        li.addEventListener("click", () => {
+            current = index; // Set the current song index
+            loadSong();
+            audio.play();
+            playPauseBtn.textContent = "⏸";
+            updateActiveSong();
+        });
+
+        playlistUL.appendChild(li);
+    });
+    updateActiveSong(); // Call this to highlight the first song
+}
+
+// Call it once after defining the playlist and loadSong()
+renderPlaylist();
+
+
+</script>
+
